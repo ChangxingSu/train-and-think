@@ -20,14 +20,18 @@ If `run_dir` is not provided, auto-detect by searching for the most recent `ligh
    - Check `outputs/` for latest Hydra run
    - Check `logs/`, `tb_logs/` as fallbacks
 
-3. **Extract TensorBoard metrics** — Run:
+3. **Extract TensorBoard metrics** — Run with `--save-tsv` to create a reusable snapshot:
    ```bash
-   python scripts/tb_extract.py <logdir> --summary-only
+   python scripts/tb_extract.py <logdir> --save-tsv --summary-only
    ```
+   This saves a `metrics_YYYYMMDD_HHMMSS.tsv` in the logdir for later use by `/retrospective`.
+
    If you need raw data for deeper analysis:
    ```bash
    python scripts/tb_extract.py <logdir> --last 100
    ```
+
+   If a recent `metrics_*.tsv` already exists in the logdir and the experiment hasn't been updated since, read the TSV directly instead of re-extracting.
 
 4. **Read Hydra config** (if available):
    - `.hydra/overrides.yaml` — What was changed
