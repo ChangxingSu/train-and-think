@@ -10,6 +10,7 @@ Analyze a completed training run and create a structured retrospective document.
 1. **Load knowledge context** — Read:
    - `docs/knowledge/tensorboard.md`
    - `docs/knowledge/lightning.md`
+   - `docs/knowledge/hydra.md`
    - `docs/knowledge/common_issues.md`
 
 2. **Gather metric data** — Use saved TSV if available, otherwise extract fresh:
@@ -27,9 +28,21 @@ Analyze a completed training run and create a structured retrospective document.
      python scripts/tb_extract.py <logdir> --save-tsv
      ```
 
-   Also read Hydra config if available (`.hydra/config.yaml`, `.hydra/overrides.yaml`).
+3. **Read Hydra config** — Essential for understanding what was run:
+   - `.hydra/overrides.yaml` — What was changed from defaults (most important)
+   - `.hydra/config.yaml` — Full resolved config
+   - The project's `configs/` directory — to understand the baseline config structure
 
-3. **Review conversation history** — Look back through the current chat session for:
+   From the config, extract:
+   - Model architecture and size
+   - Optimizer and LR schedule
+   - Batch size, accumulation, effective batch size
+   - Data configuration
+   - Regularization settings (dropout, weight decay, etc.)
+   - Callbacks configured (early stopping, checkpointing, etc.)
+   - Any custom overrides
+
+4. **Review conversation history** — Look back through the current chat session for:
    - Any `/check` outputs for this run (health checks, warnings, recommendations)
    - Debugging discussions, config changes, or observations the user made
    - Decisions made during the experiment (why they changed LR, stopped early, etc.)
@@ -38,13 +51,13 @@ Analyze a completed training run and create a structured retrospective document.
    that metrics alone cannot show. Incorporate relevant discussion points into the
    retrospective.
 
-4. **Ask the user** these questions (use AskUserQuestion or just ask in chat):
+5. **Ask the user** these questions (use AskUserQuestion or just ask in chat):
    - What was the **hypothesis** for this experiment?
    - What was the **outcome**? (success / partial success / failure)
    - Any **surprises** or unexpected observations?
    - What **name** should this retrospective have? (used in filename)
 
-5. **Generate the retrospective** markdown with this structure:
+6. **Generate the retrospective** markdown with this structure:
 
    ```markdown
    # Retrospective: <name>
@@ -57,9 +70,20 @@ Analyze a completed training run and create a structured retrospective document.
    <user's hypothesis>
 
    ## Config Summary
-   - Model: ...
-   - Key hyperparameters: ...
-   - Training duration: ...
+   Key Hydra overrides (what changed from baseline):
+   ```yaml
+   # from .hydra/overrides.yaml
+   model.lr: 0.001
+   model.hidden_size: 512
+   trainer.max_epochs: 100
+   ```
+
+   Full config highlights:
+   - Model: <architecture, size, key params>
+   - Optimizer: <type, LR, schedule>
+   - Data: <dataset, batch size, augmentation>
+   - Regularization: <dropout, weight decay, etc.>
+   - Callbacks: <early stopping config, checkpoint config>
 
    ## Results
    ### Final Metrics
@@ -70,8 +94,9 @@ Analyze a completed training run and create a structured retrospective document.
 
    ### Training Dynamics
    - Convergence behavior (how fast, any plateaus)
-   - Overfitting analysis
+   - Overfitting analysis (train vs val gap)
    - Notable events (spikes, NaN, etc.)
+   - Early stopping triggered? At which epoch?
 
    ## Analysis
    ### What Worked
@@ -92,12 +117,14 @@ Analyze a completed training run and create a structured retrospective document.
    2. ...
 
    ## Suggested Follow-ups
-   - [ ] ...
-   - [ ] ...
+   Proposed Hydra overrides for next experiments:
+   - [ ] `model.lr=0.0005` — try lower LR since ...
+   - [ ] `model.hidden_size=1024` — increase capacity because ...
+   - [ ] `trainer.gradient_clip_val=0.5` — tighter clipping to address ...
    ```
 
-6. **Save the file** to `docs/retrospectives/YYYY-MM-DD_<name>.md`
+7. **Save the file** to `docs/retrospectives/YYYY-MM-DD_<name>.md`
    - Use today's date
    - Slugify the name (lowercase, hyphens, no spaces)
 
-7. **Confirm** with the user and show a brief summary of what was documented.
+8. **Confirm** with the user and show a brief summary of what was documented.
